@@ -42,9 +42,51 @@ def download():
         )
         data = response.json()
 
+        # contents array se data nikalo
+        contents = data.get('contents', [])
+        
+        formats = []
+        title = ''
+        thumbnail = ''
+        duration = 0
+
+        for item in contents:
+            # metadata se title/thumbnail
+            meta = item.get('metadata', {})
+            if meta.get('title'):
+                title = meta.get('title', '')
+            if meta.get('thumbnail'):
+                thumbnail = meta.get('thumbnail', '')
+            if meta.get('approx_duration_ms'):
+                duration = int(meta.get('approx_duration_ms', 0)) // 1000
+
+            # video formats
+            for v in item.get('videos', []):
+                q = v.get('quality', '') or v.get('label', '')
+                u = v.get('url', '')
+                if u:
+                    formats.append({
+                        'quality': q,
+                        'mimeType': v.get('mime_type', 'mp4'),
+                        'url': u
+                    })
+
+            # audio formats
+            for a in item.get('audios', []):
+                u = a.get('url', '')
+                if u:
+                    formats.append({
+                        'quality': a.get('label', 'Audio'),
+                        'mimeType': a.get('mime_type', 'mp3'),
+                        'url': u
+                    })
+
         return jsonify({
             'success': True,
-            'debug': data
+            'title': title,
+            'thumbnail': thumbnail,
+            'duration': duration,
+            'formats': formats
         })
 
     except Exception as e:
