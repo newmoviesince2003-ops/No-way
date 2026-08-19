@@ -3,6 +3,8 @@ from flask_cors import CORS
 import requests
 import os
 import re
+import threading
+import time
 
 app = Flask(__name__)
 CORS(app)
@@ -15,6 +17,20 @@ RAPIDAPI_HOST = 'social-media-video-downloader.p.rapidapi.com'
 def extract_id(url):
     m = re.search(r'(?:v=|youtu\.be\/|\/shorts\/)([A-Za-z0-9_-]{11})', url)
     return m.group(1) if m else url
+
+# Keep alive — server jaagta rahega
+def keep_alive():
+    while True:
+        time.sleep(840)
+        try:
+            requests.get(f'https://ytdownloaderhubfast-zslb.onrender.com/')
+            print('Keep alive ping sent')
+        except:
+            pass
+
+thread = threading.Thread(target=keep_alive)
+thread.daemon = True
+thread.start()
 
 @app.route('/')
 def home():
@@ -41,17 +57,14 @@ def download():
             }
         )
         data = response.json()
-
-        # contents array se data nikalo
         contents = data.get('contents', [])
-        
+
         formats = []
         title = ''
         thumbnail = ''
         duration = 0
 
         for item in contents:
-            # metadata se title/thumbnail
             meta = item.get('metadata', {})
             if meta.get('title'):
                 title = meta.get('title', '')
@@ -60,33 +73,32 @@ def download():
             if meta.get('approx_duration_ms'):
                 duration = int(meta.get('approx_duration_ms', 0)) // 1000
 
-            # video formats
             for v in item.get('videos', []):
                 q = v.get('quality', '') or v.get('label', '')
                 u = v.get('url', '')
-                if u:
+                if u and q:
                     formats.append({
                         'quality': q,
-                        'mimeType': v.get('mime_type', 'mp4'),
+                        'mimeType': 'mp4',
                         'url': u
                     })
 
-            # audio formats
-            for a in item.get('audios', []):
-                u = a.get('url', '')
-                if u:
-                    formats.append({
-                        'quality': a.get('label', 'Audio'),
-                        'mimeType': a.get('mime_type', 'mp3'),
-                        'url': u
-                    })
+        seen = set()
+        unique_formats = []
+        for f in formats:
+            if f['quality'] not in seen:
+                seen.add(f['quality'])
+                unique_formats.append(f)
+
+        order = ['2160p','1440p','1080p','720p','480p','360p','240p','144p']
+        unique_formats.sort(key=lambda x: order.index(x['quality']) if x['quality'] in order else 99)
 
         return jsonify({
             'success': True,
             'title': title,
             'thumbnail': thumbnail,
             'duration': duration,
-            'formats': formats
+            'formats': unique_formats
         })
 
     except Exception as e:
