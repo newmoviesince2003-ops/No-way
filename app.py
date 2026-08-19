@@ -3,8 +3,6 @@ from flask_cors import CORS
 import requests
 import os
 import re
-import threading
-import time
 
 app = Flask(__name__)
 CORS(app)
@@ -17,20 +15,6 @@ RAPIDAPI_HOST = 'social-media-video-downloader.p.rapidapi.com'
 def extract_id(url):
     m = re.search(r'(?:v=|youtu\.be\/|\/shorts\/)([A-Za-z0-9_-]{11})', url)
     return m.group(1) if m else url
-
-# Keep alive — server jaagta rahega
-def keep_alive():
-    while True:
-        time.sleep(840)
-        try:
-            requests.get(f'https://ytdownloaderhubfast-zslb.onrender.com/')
-            print('Keep alive ping sent')
-        except:
-            pass
-
-thread = threading.Thread(target=keep_alive)
-thread.daemon = True
-thread.start()
 
 @app.route('/')
 def home():
@@ -83,6 +67,7 @@ def download():
                         'url': u
                     })
 
+        # Sirf unique qualities
         seen = set()
         unique_formats = []
         for f in formats:
@@ -90,6 +75,7 @@ def download():
                 seen.add(f['quality'])
                 unique_formats.append(f)
 
+        # Quality order: high se low
         order = ['2160p','1440p','1080p','720p','480p','360p','240p','144p']
         unique_formats.sort(key=lambda x: order.index(x['quality']) if x['quality'] in order else 99)
 
