@@ -38,7 +38,11 @@ def download():
         data = response.json()
 
         formats = []
-        for f in data.get('renderableFormats', []):
+        # Debug — poora response return karo
+        return jsonify({
+            'success': True,
+            'debug': data
+        })
             formats.append({
                 'quality': f.get('quality') or f.get('qualityLabel', ''),
                 'mimeType': f.get('mimeType', 'mp4'),
